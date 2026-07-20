@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Video Player</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/shaka-player/4.12.7/shaka-player.compiled.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            background: #0a0a0a;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            padding: 20px;
+        }
+        .container {
+            width: 100%;
+            max-width: 900px;
+        }
+        h1 {
+            color: #fff;
+            text-align: center;
+            margin-bottom: 20px;
+            font-size: 1.5rem;
+        }
+        #video-container {
+            position: relative;
+            width: 100%;
+            background: #000;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+        }
+        video {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+        .status {
+            color: #888;
+            text-align: center;
+            margin-top: 15px;
+            font-size: 0.9rem;
+        }
+        .error {
+            color: #ff6b6b;
+        }
+        .success {
+            color: #51cf66;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎬 DRM Protected Video Player</h1>
+        <div id="video-container">
+            <video id="video" controls autoplay></video>
+        </div>
+        <p id="status" class="status">Initializing player...</p>
+    </div>
+
+    <script>
+        const manifestUri = 'https://eu1.tabii.com/apigateway/pbr/v1/media/409616/409612.mpd?width=-1&height=-1&bandwidth=-1&subtitleType=vtt';
+        const licenseUri = 'https://eu1.tabii.com/apigateway/drm/v1/wv?ticket=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJjb250ZW50VHlwZSI6InNpbmdsZVZpZGVvIiwiZXhwIjoxNzg0NTkxODk5LCJpYXQiOjE3ODQ1NzAyOTksIm1lZGlhUmVzb3VyY2VJZCI6IjFlZjU2NTYxLWJhZTgtNmFjZi05ZTgyLWMyOGI4MGNiMzZkYSJ9.VqLz-e63dQiZ0-TVKcoNHF3_1BcJEplup1mUJ7r_2KU&resource_id=1ef56561-bae8-6acf-9e82-c28b80cb36da';
+
+        const video = document.getElementById('video');
+        const status = document.getElementById('status');
+
+        async function initPlayer() {
+            // Check if Shaka Player is supported
+            if (!shaka.Player.isBrowserSupported()) {
+                status.textContent = 'Browser not supported for DRM playback.';
+                status.className = 'status error';
+                return;
+            }
+
+            // Create player
+            const player = new shaka.Player(video);
+
+            // Configure DRM (Widevine)
+            player.configure({
+                drm: {
+                    servers: {
+                        'com.widevine.alpha': licenseUri
+                    }
+                }
+            });
+
+            // Error handling
+            player.addEventListener('error', (event) => {
+                status.textContent = 'Error: ' + event.detail.message;
+                status.className = 'status error';
+            });
+
+            try {
+                await player.load(manifestUri);
+                status.textContent = '✅ Video loaded successfully! Press play to start.';
+                status.className = 'status success';
+            } catch (error) {
+                status.textContent = 'Failed to load: ' + error.message;
+                status.className = 'status error';
+            }
+        }
+
+        // Initialize when DOM is ready
+        document.addEventListener('DOMContentLoaded', initPlayer);
+    </script>
+</body>
+</html>
